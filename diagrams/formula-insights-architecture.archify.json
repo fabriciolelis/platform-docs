@@ -1,0 +1,461 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Formula Insights Platform: local environment and delivery",
+    "output": "formula-insights-architecture.html",
+    "quality_profile": "showcase",
+    "locale": "en",
+    "repository": {
+      "url": "https://github.com/fabriciolelis/formula-insights-api.git",
+      "revision": "e5dc4196754e1925ad503cfd4cea4f5e87109ab1",
+      "provider": "github",
+      "link_mode": "web"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "jolpica",
+      "type": "external",
+      "label": "Jolpica F1 API",
+      "sublabel": "api.jolpi.ca/ergast/f1",
+      "explanation": "Upstream source of historical Formula 1 data. JolpicaClient paces every GET through an in-memory limiter (1/s, 18/min, 450/hour, ADR-006) and retries only HTTP 429 with Retry-After.",
+      "sources": [
+        {
+          "path": "app/jolpica.py",
+          "line": 24,
+          "end_line": 31,
+          "label": "request pacing"
+        },
+        {
+          "path": "app/jolpica.py",
+          "line": 256,
+          "end_line": 279,
+          "label": "paced GET + 429 retry"
+        }
+      ],
+      "pos": [
+        1014,
+        170
+      ]
+    },
+    {
+      "id": "consumer",
+      "type": "external",
+      "label": "API consumer",
+      "sublabel": "kubectl port-forward",
+      "explanation": "The local k3d cluster disables Traefik and has no Ingress; the API is reached through kubectl port-forward (platform-gitops bootstrap/k3d-local.yaml).",
+      "pos": [
+        40,
+        730
+      ]
+    },
+    {
+      "id": "ci",
+      "type": "backend",
+      "label": "API checks (CI)",
+      "sublabel": "test · Trivy · Semgrep · publish",
+      "tag": "GitHub Actions",
+      "explanation": "On push to main, the publish job pushes the exact scanned image only after test, image and sast jobs pass, refuses to overwrite an existing tag, and attests build provenance.",
+      "sources": [
+        {
+          "path": ".github/workflows/api-checks.yml",
+          "line": 169,
+          "end_line": 213,
+          "label": "publish job"
+        }
+      ],
+      "pos": [
+        40,
+        300
+      ]
+    },
+    {
+      "id": "ghcr",
+      "type": "cloud",
+      "label": "GHCR image",
+      "sublabel": "formula-insights-api:<sha>",
+      "explanation": "One image carries the API (uvicorn), the importer CLI and the Alembic migrations; it runs as UID 10001. Tags are immutable commit SHAs.",
+      "sources": [
+        {
+          "path": "Dockerfile",
+          "line": 10,
+          "end_line": 40,
+          "label": "runtime image"
+        }
+      ],
+      "pos": [
+        390,
+        306
+      ]
+    },
+    {
+      "id": "gitops",
+      "type": "cloud",
+      "label": "platform-gitops",
+      "sublabel": "local overlay pins image SHA",
+      "tag": "Git",
+      "explanation": "Desired state for the local environment. The image tag in applications/formula-insights/overlays/local/kustomization.yaml changes only through a reviewed pull request that includes `gh attestation verify` output. Secrets are SOPS-encrypted (secret.enc.yaml).",
+      "pos": [
+        700,
+        300
+      ]
+    },
+    {
+      "id": "argocd",
+      "type": "security",
+      "label": "Argo CD + KSOPS",
+      "sublabel": "app of apps · auto-sync",
+      "explanation": "root-local (app of apps) syncs environments/local with prune and selfHeal. Sync waves: 0 PostgreSQL, 1 formula-insights (migration hook, API, importer), 2 monitoring. KSOPS in the repo server decrypts SOPS secrets with the sops-age key.",
+      "pos": [
+        714,
+        470
+      ]
+    },
+    {
+      "id": "migrate",
+      "type": "backend",
+      "label": "Migration Job",
+      "sublabel": "PreSync · alembic upgrade head",
+      "explanation": "Argo CD PreSync hook. If it fails, the sync stops and the running version keeps serving. The API and importer never migrate; they refuse to start on an older schema (ensure_schema_ready).",
+      "sources": [
+        {
+          "path": "Dockerfile",
+          "line": 32,
+          "end_line": 34,
+          "label": "migrations ship in image"
+        },
+        {
+          "path": "app/database.py",
+          "line": 114,
+          "end_line": 151,
+          "label": "schema version gate"
+        }
+      ],
+      "pos": [
+        694,
+        600
+      ]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Formula Insights API",
+      "sublabel": "FastAPI :8000 · races, results, standings",
+      "explanation": "Deployment, 1 replica. /health is liveness (no DB), /ready runs SELECT 1 with a 1.5 s bound, /metrics serves OpenTelemetry request histograms for Prometheus.",
+      "sources": [
+        {
+          "path": "app/main.py",
+          "line": 25,
+          "end_line": 67,
+          "label": "startup gate + probes"
+        },
+        {
+          "path": "app/main.py",
+          "line": 70,
+          "end_line": 171,
+          "label": "read endpoints"
+        },
+        {
+          "path": "app/metrics.py",
+          "line": 31,
+          "end_line": 48,
+          "label": "/metrics"
+        }
+      ],
+      "pos": [
+        360,
+        730
+      ]
+    },
+    {
+      "id": "importer",
+      "type": "backend",
+      "label": "Importer CronJob",
+      "sublabel": "daily 06:00 UTC · app.cli current",
+      "explanation": "Imports the current season idempotently. The importer never retries on its own: backoffLimit 2 is the job-level retry and the 30-minute deadline is the refresh SLO. Every run ends with one summary log line.",
+      "sources": [
+        {
+          "path": "app/cli.py",
+          "line": 117,
+          "end_line": 151,
+          "label": "import run"
+        },
+        {
+          "path": "app/importer.py",
+          "line": 49,
+          "end_line": 112,
+          "label": "fetch + upsert season"
+        }
+      ],
+      "pos": [
+        980,
+        600
+      ]
+    },
+    {
+      "id": "postgres",
+      "type": "database",
+      "label": "PostgreSQL 16",
+      "sublabel": "StatefulSet · disposable data",
+      "explanation": "No backup: a rebuilt cluster is refilled by the importer (platform-gitops SPEC.md, Assumption 3). Clients read DATABASE_URL from the formula-insights-database Secret.",
+      "sources": [
+        {
+          "path": "app/database.py",
+          "line": 41,
+          "end_line": 54,
+          "label": "DATABASE_URL engine"
+        }
+      ],
+      "pos": [
+        697,
+        730
+      ]
+    },
+    {
+      "id": "prometheus",
+      "type": "backend",
+      "label": "Prometheus",
+      "sublabel": "+ blackbox · kube-state-metrics",
+      "tag": "monitoring",
+      "explanation": "Sync wave 2. Scrapes API pods on /metrics (latency SLO), probes /ready through the API Service every 30 s via blackbox exporter (availability SLO), and reads import Job state from kube-state-metrics (ingestion signal).",
+      "pos": [
+        386,
+        860
+      ]
+    },
+    {
+      "id": "publication",
+      "type": "backend",
+      "label": "Publication workflow",
+      "sublabel": "daily 07:17 UTC · ephemeral stack",
+      "tag": "GitHub Actions",
+      "explanation": "Reads the image tag pinned in the platform-gitops local overlay, restores the newest data-* dump into a throwaway PostgreSQL, migrates, imports the current season, starts that image's API and renders the site with the renderer from the same commit. A failure stops before deployment.",
+      "sources": [
+        {
+          "path": ".github/workflows/publication.yml",
+          "line": 37,
+          "end_line": 93,
+          "label": "pinned image + dump + render"
+        },
+        {
+          "path": "scripts/publish-site.sh",
+          "line": 1,
+          "end_line": 19,
+          "label": "publish steps"
+        }
+      ],
+      "pos": [
+        368,
+        170
+      ]
+    },
+    {
+      "id": "dump",
+      "type": "database",
+      "label": "Historical data dump",
+      "sublabel": "Release data-* · 1950→now",
+      "explanation": "Created by the manually dispatched data-dump workflow; only the full 1950-to-current range creates a Release.",
+      "sources": [
+        {
+          "path": ".github/workflows/data-dump.yml",
+          "line": 1,
+          "end_line": 6,
+          "label": "purpose"
+        },
+        {
+          "path": ".github/workflows/data-dump.yml",
+          "line": 97,
+          "end_line": 120,
+          "label": "create Release"
+        }
+      ],
+      "pos": [
+        40,
+        170
+      ]
+    },
+    {
+      "id": "pages",
+      "type": "frontend",
+      "label": "Public site",
+      "sublabel": "GitHub Pages · static HTML",
+      "explanation": "Rendered by `python -m web` from the API's JSON; the previous publication stays online when a run fails.",
+      "sources": [
+        {
+          "path": ".github/workflows/publication.yml",
+          "line": 122,
+          "end_line": 135,
+          "label": "deploy-pages"
+        },
+        {
+          "path": "web/__main__.py",
+          "line": 33,
+          "end_line": 48,
+          "label": "site renderer"
+        }
+      ],
+      "pos": [
+        390,
+        40
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "k3d cluster · formula-insights-local",
+      "wraps": [
+        "argocd",
+        "migrate",
+        "api",
+        "importer",
+        "postgres",
+        "prometheus"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "namespace formula-insights",
+      "wraps": [
+        "migrate",
+        "api",
+        "importer",
+        "postgres"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "GitHub",
+      "wraps": [
+        "ci",
+        "ghcr",
+        "gitops",
+        "publication",
+        "dump",
+        "pages"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "ci",
+      "to": "ghcr",
+      "label": "push :sha + attest",
+      "variant": "emphasis"
+    },
+    {
+      "from": "ghcr",
+      "to": "gitops",
+      "label": "SHA promoted by PR",
+      "variant": "dashed"
+    },
+    {
+      "from": "gitops",
+      "to": "argocd",
+      "label": "desired state",
+      "variant": "emphasis"
+    },
+    {
+      "from": "argocd",
+      "to": "migrate",
+      "label": "PreSync hook",
+      "variant": "emphasis"
+    },
+    {
+      "from": "argocd",
+      "to": "api",
+      "label": "sync wave 1"
+    },
+    {
+      "from": "argocd",
+      "to": "importer",
+      "label": "sync wave 1"
+    },
+    {
+      "from": "migrate",
+      "to": "postgres",
+      "label": "migrate schema"
+    },
+    {
+      "from": "consumer",
+      "to": "api",
+      "label": "HTTP GET",
+      "variant": "emphasis"
+    },
+    {
+      "from": "api",
+      "to": "postgres",
+      "label": "SELECT"
+    },
+    {
+      "from": "importer",
+      "to": "jolpica",
+      "label": "paced GET"
+    },
+    {
+      "from": "importer",
+      "to": "postgres",
+      "label": "upsert season"
+    },
+    {
+      "from": "prometheus",
+      "to": "api",
+      "label": "scrape + probe",
+      "variant": "dashed"
+    },
+    {
+      "from": "publication",
+      "to": "ghcr",
+      "label": "pull pinned image"
+    },
+    {
+      "from": "publication",
+      "to": "dump",
+      "label": "restore latest"
+    },
+    {
+      "from": "publication",
+      "to": "jolpica",
+      "label": "import current season",
+      "variant": "dashed"
+    },
+    {
+      "from": "publication",
+      "to": "pages",
+      "label": "deploy site",
+      "variant": "emphasis"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Release path",
+      "items": [
+        "CI publishes an immutable SHA image only after tests and scans pass",
+        "A reviewed PR in platform-gitops promotes that SHA",
+        "Argo CD runs the migration hook before the API and importer change"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Schema safety (ADR-007)",
+      "items": [
+        "Only the PreSync Job migrates",
+        "API and importer refuse to start on an older schema",
+        "Expand-then-contract keeps the previous release working"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "Not drawn",
+      "items": [
+        "platform-infrastructure: Terraform for a time-boxed AWS K3s env is planned, no code yet",
+        "platform-docs: ADRs, SLOs, runbooks and sprint reviews"
+      ]
+    }
+  ]
+}
