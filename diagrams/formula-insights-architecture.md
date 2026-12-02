@@ -1,75 +1,57 @@
 # Formula Insights architecture
 
-This diagram shows the target Release 1 direction. The highlighted local slice
-is the current implementation focus; Kubernetes, GitOps, and AWS are later
-stages and are not required to run the service locally.
+This diagram shows the platform as it runs today: the local k3d environment
+reconciled by Argo CD, the delivery path that feeds it, and the daily
+publication of the public site. It is drawn from the source of
+`formula-insights-api` at commit `e5dc419` and `platform-gitops` at commit
+`1c03391`.
 
-```mermaid
-flowchart TB
-    source[Jolpica F1 API\nHistorical Formula 1 data]
+![Formula Insights architecture: CI publishes an immutable image to GHCR, a reviewed pull request in platform-gitops promotes it, Argo CD runs the migration hook and syncs the API and the daily importer in the k3d cluster, and a daily publication workflow renders the public site on GitHub Pages](formula-insights-architecture.svg)
 
-    subgraph local[Local development — Sprint 1]
-        importer[Idempotent importer\nPython / FastAPI service]
-        database[(PostgreSQL)]
-        api[Formula Insights API\nHealth · races · results · standings]
+Two daily paths use the same image:
 
-        importer -->|upsert season data| database
-        api -->|read data| database
-    end
+- **Local environment.** The API checks workflow publishes an image tagged
+  with its commit SHA only after tests and scans pass. A reviewed pull request
+  in `platform-gitops` pins that SHA in the local overlay. Argo CD applies the
+  migration Job as a PreSync hook, then syncs the API and the importer CronJob,
+  which imports the current season from Jolpica at 06:00 UTC
+  ([ADR-006](../adr/ADR-006.md), [ADR-007](../adr/ADR-007.md),
+  [ADR-008](../adr/ADR-008.md)).
+- **Public site.** At 07:17 UTC the publication workflow takes the image the
+  local overlay pins, restores the historical data dump into a throwaway
+  PostgreSQL, imports the current season, and renders the site to GitHub
+  Pages. A failure stops before deployment, so the previous site stays online
+  ([ADR-010](../adr/ADR-010.md)).
 
-    source -->|HTTP / rate-limit-aware requests| importer
-    consumer[Analytics team / API consumer] -->|HTTPS| api
+Prometheus scrapes the API's `/metrics`, probes `/ready` through the blackbox
+exporter, and reads the import Jobs' state from kube-state-metrics
+([ADR-009](../adr/ADR-009.md)).
 
-    subgraph delivery[Later delivery path]
-        ci[GitHub Actions\nTest · build · scan]
-        registry[Container registry\nImmutable image]
-        gitops[platform-gitops\nReviewed desired state]
-        argocd[Argo CD]
-        cluster[Kubernetes]
-        cronjob[Scheduled importer]
-        service[API deployment\nService / Ingress]
-        observability[Metrics · logs · alerts]
+`platform-infrastructure` is not drawn: its Terraform for the time-boxed AWS
+environment is planned and has no code yet.
 
-        ci --> registry
-        registry -->|approved image version| gitops
-        gitops --> argocd
-        argocd --> cluster
-        cluster --> cronjob
-        cluster --> service
-        cronjob -->|upsert| clusterdb[(PostgreSQL\nin-cluster, disposable data)]
-        service -->|read| clusterdb
-        cronjob --> observability
-        service --> observability
-    end
+## Editing the diagram
 
-    subgraph foundations[Later cloud foundations]
-        terraform[platform-infrastructure\nTerraform]
-        aws[AWS networking\nand identity]
-        terraform --> aws
-        aws -. hosts .-> cluster
-    end
+The image is generated with [Archify](https://archify.si) from
+[`formula-insights-architecture.archify.json`](formula-insights-architecture.archify.json).
+Edit the JSON, then render and export it again; every source reference in
+the JSON is checked against the pinned `formula-insights-api` commit:
 
-    docs[platform-docs\nADRs · SLOs · runbooks · reviews]
-    docs -. guides .-> local
-    docs -. guides .-> delivery
-    docs -. guides .-> foundations
-
-    classDef active fill:#d7f5e5,stroke:#16803a,color:#102a18;
-    classDef future fill:#e8eefc,stroke:#3d5faa,color:#172544;
-    classDef external fill:#fff3d6,stroke:#9a6700,color:#3b2b00;
-    classDef docs fill:#f4e8ff,stroke:#7e3fb2,color:#2f1644;
-
-    class importer,database,api active;
-    class source,consumer external;
-    class ci,registry,gitops,argocd,cluster,cronjob,service,observability,terraform,aws,clusterdb future;
-    class docs docs;
+```sh
+node <archify>/bin/archify.mjs finalize architecture \
+  formula-insights-architecture.archify.json formula-insights-architecture.html \
+  --repo-root <path-to>/formula-insights-api --quality showcase
+node <archify>/bin/export-svg.mjs \
+  formula-insights-architecture.html formula-insights-architecture.svg auto
 ```
+
+Commit the JSON and the SVG; the HTML and receipts are build output.
 
 ## Repository ownership
 
 | Area | Repository |
 | --- | --- |
-| API, importer, database model, image build | `formula-insights-api` |
+| API, importer, database model, image build, site publication | `formula-insights-api` |
 | Kubernetes desired state and approved image versions | `platform-gitops` |
 | Terraform-managed foundations | `platform-infrastructure` |
 | Decisions, SLOs, diagrams, runbooks, reviews | `platform-docs` |
