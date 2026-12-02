@@ -59,9 +59,9 @@ to 07:17 (formula-insights-api#56). That fix was also a commit to the default
 branch that changed the schedule, which GitHub staff gave as the way to resync
 a stalled schedule (community discussion #185355); it did not help. Other
 GitHub users report the same symptom in 2026, a new workflow whose schedule
-never fires while manual runs work (community discussions #185355,
-#201738 and #202602), with no confirmed fix; the workaround they report is an
-external scheduler that calls `workflow_dispatch`.
+never fires while manual runs work (community discussions #185355, #201738
+and #202602), with no confirmed fix; the workaround they report is an external
+scheduler that calls `workflow_dispatch`.
 
 Decision of 2026-12-02: the schedule stays in the workflow, so the site
 updates itself if GitHub starts triggering it, and publications are started by
