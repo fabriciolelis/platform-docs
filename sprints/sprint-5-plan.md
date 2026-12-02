@@ -1,7 +1,7 @@
 # Sprint 5 plan
 
-- Period: set with the `Sprint 5` milestone
-- Status: planned
+- Period: 2026-11-28 to 2026-12-02
+- Status: complete (see `reviews/sprint-5-review.md`)
 - Tracking: `Sprint 5` milestone in platform-docs and formula-insights-api
 
 ## Goal
