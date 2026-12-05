@@ -20,6 +20,10 @@ _Avoid_: Frontend, web app, production
 One generation of the public site from the release the `local` environment runs, with the current season imported again; the site keeps its previous publication when one fails.
 _Avoid_: Deploy, release, build
 
+**Historical data dump**:
+A copy of Formula Insights data from 1950 to the season current when it was taken, kept as a release asset, that each publication restores instead of importing every season from Jolpica again. It can be recreated from Jolpica, so it is not a backup.
+_Avoid_: Backup, snapshot, seed
+
 ## Ingestion
 
 **Ingestion**:
