@@ -95,7 +95,7 @@ disqualification.
 
 **Where the Kaggle dataset comes from.** The dataset "Formula 1 World
 Championship (1950 - 2024)" by user rohanrao says in its description: "The
-data is compiled from http://ergast.com/mrd/" ([Kaggle metadata][kaggle-meta]).
+data is compiled from `http://ergast.com/mrd/`" ([Kaggle metadata][kaggle-meta]).
 It has 24 versions and was last updated on 2025-01-29. It covers 1950 to 2024
 and includes qualifying, lap times and pit stops. The address it credits now
 serves unrelated content, a betting site, not Ergast ([ergast.com/mrd][ergast]).
