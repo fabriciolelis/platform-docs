@@ -6,3 +6,4 @@ sources and ends with a recommendation; the decision itself is recorded in
 
 - [Where to host the public site](site-hosting.md): platform-docs#53, decided in ADR-011
 - [F1DB as a source of historical data](f1db.md): platform-docs#47, decided in the ADR-002 amendment of 2026-12-09
+- [Predicting race results from pre-race data](race-prediction.md): formula-insights-api#78, kept for later
