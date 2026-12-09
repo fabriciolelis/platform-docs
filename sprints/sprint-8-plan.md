@@ -13,28 +13,29 @@ partial import no longer stops a publication, and the site says when standings
 lag the results.
 
 The scope was decided in a planning session on 2026-12-09, from the Sprint 7
-review and the architecture review of the same day.
+review and the architecture review of the same day. The spec is
+platform-docs#62.
 
 ## Scope
 
-| # | Item | Repository | Acceptance criteria (summary) |
+| # | Item | Issue | Acceptance criteria (summary) |
 | --- | --- | --- | --- |
-| 1 | AWS account and access | (maintainer) | A new AWS account on the paid plan; IAM Identity Center with one administrator, used through `aws sso login`; the root user has MFA and no access keys. |
-| 2 | Allow the always-on site resources | platform-docs | The lab design and `runbooks/aws-cost-control.md` allow the bucket, distribution, function and role of ADR-011, with their tags; S3 prices in eu-north-1 are checked at the source and the monthly estimate is recorded. |
-| 3 | Terraform state and cost controls | platform-infrastructure | A bootstrap configuration creates the state bucket (versioned, encrypted, `use_lockfile`) and the AWS Budget of USD 20 with e-mail alerts at 50, 80 and 100%; a test alert is received; the ADR-004 checklist is complete in the pull request. |
-| 4 | Checks for Terraform | platform-infrastructure | CI runs `terraform fmt -check`, `validate`, TFLint and a configuration scan on every pull request. |
-| 5 | Site infrastructure | platform-infrastructure | Private bucket, one CloudFront distribution with OAC on the flat-rate Free plan, the CloudFront Function for index pages, and the OIDC role limited to the publication of formula-insights-api, this bucket and this distribution. |
-| 6 | Publish to S3 | formula-insights-api | The publication uploads to the bucket and invalidates `/*`, next to the GitHub Pages deployment; a failure drill on the new host leaves the previous site online. |
-| 7 | Publication four times a day | formula-insights-api | The schedule is `17 1,7,13,19 * * *`. |
-| 8 | Switch the address | formula-insights-api, platform-docs | After item 6 is verified, the GitHub Pages site shows only a link to the CloudFront address; READMEs and the about page name the new address. |
+| 1 | AWS account and access | platform-infrastructure#5 | A new AWS account on the paid plan; IAM Identity Center with one administrator, used through `aws sso login`; the root user has MFA and no access keys. |
+| 2 | Allow the always-on site resources | platform-docs#63 | The lab design and `runbooks/aws-cost-control.md` allow the bucket, distribution, function and role of ADR-011, with their tags; S3 prices in eu-north-1 are checked at the source and the monthly estimate is recorded. |
+| 3 | Terraform state and cost controls | platform-infrastructure#6 | A bootstrap configuration creates the state bucket (versioned, encrypted, `use_lockfile`) and the AWS Budget of USD 20 with e-mail alerts at 50, 80 and 100%; a test alert is received; the ADR-004 checklist is complete in the pull request. |
+| 4 | Checks for Terraform | platform-infrastructure#7 | CI runs `terraform fmt -check`, `validate`, TFLint and a configuration scan on every pull request. |
+| 5 | Site infrastructure | platform-infrastructure#8 | Private bucket, one CloudFront distribution with OAC on the flat-rate Free plan, the CloudFront Function for index pages, and the OIDC role limited to the publication of formula-insights-api, this bucket and this distribution. |
+| 6 | Publish to S3 | formula-insights-api#86 | The publication uploads to the bucket and invalidates `/*`, next to the GitHub Pages deployment; a failure drill on the new host leaves the previous site online. |
+| 7 | Publication four times a day | formula-insights-api#87 | The schedule is `17 1,7,13,19 * * *`. |
+| 8 | Switch the address | formula-insights-api#88 | After item 6 is verified, the GitHub Pages site shows only a link to the CloudFront address; READMEs and the about page name the new address. |
 | 9 | Partial import | formula-insights-api#84 | Exit codes 0/1/2/3, `--summary`, the publication accepts 3 (ADR-006 amendment of 2026-12-09). |
 | 10 | Standings lag note | formula-insights-api#85 | Standings rows carry `round`; the season page shows "Standings after round N" only when standings lag the results. |
 | 11 | A failed import fails its step | formula-insights-api#82 | Fixed by the maintainer. |
-| 12 | One failure per validator fixture | platform-gitops | `test-validate.sh` fails a case whose output has a `FAIL:` line other than the expected one. |
-| 13 | Coding standards for platform-gitops | platform-gitops | `CODING_STANDARDS.md` holds the rule that a change to a `validate.sh` rule updates the two passages of `SPEC.md` that list the checks. |
-| 14 | Sprint close runbook | platform-docs, formula-insights-api | `runbooks/sprint-close.md` describes promotion, data dump, row-count comparison, publication and review; the comparison script lives in `formula-insights-api/scripts/`. |
+| 12 | One failure per validator fixture | platform-gitops#32 | `test-validate.sh` fails a case whose output has a `FAIL:` line other than the expected one. |
+| 13 | Coding standards for platform-gitops | platform-gitops#33 | `CODING_STANDARDS.md` holds the rule that a change to a `validate.sh` rule updates the two passages of `SPEC.md` that list the checks. |
+| 14 | Sprint close runbook | platform-docs#64 | `runbooks/sprint-close.md` describes promotion, data dump, row-count comparison, publication and review; the comparison script lives in `formula-insights-api/scripts/`. |
 | 15 | Triage of the feature ideas | formula-insights-api#78 to #81 | Each idea is closed, kept for later, or turned into a ready issue, with the reason in a comment. |
-| 16 | Promotion, publication and review | platform-docs | The exit criteria below, with evidence in `reviews/sprint-8-review.md`. |
+| 16 | Promotion, publication and review | platform-docs#65 | The exit criteria below, with evidence in `reviews/sprint-8-review.md`. |
 
 ## Order
 
