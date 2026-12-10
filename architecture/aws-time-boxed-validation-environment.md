@@ -14,6 +14,12 @@ consume roughly USD 73 in a 730-hour month before nodes, storage, networking,
 or databases. Three EC2 nodes also exceed the budget if left running, so every
 session must be time-boxed and destroyed.
 
+The public site of ADR-011 is the one exception to the time-box. Its
+resources stay up between sessions and follow their own rules, described in
+[Always-on public site resources](#always-on-public-site-resources). Nothing
+else in this document applies to them, and they do not loosen any rule of the
+`dev` lab.
+
 ## Goals
 
 - Prove that the platform can be created and destroyed reproducibly with
@@ -28,7 +34,8 @@ session must be time-boxed and destroyed.
 
 ## Non-goals
 
-- A continuously available environment.
+- A continuously available environment. The public site of ADR-011 is
+  always on, but it is not part of the lab.
 - Production availability, durability, backup, or disaster recovery.
 - A public internet-facing API, load balancer, NAT gateway, RDS, or
   multi-region topology.
@@ -93,7 +100,7 @@ printed in CI logs, or stored in Terraform state.
 | Kubernetes API | Port 6443 restricted to the approved operator's current CIDR for the session | Prevents a broadly exposed control plane. |
 | Database | PostgreSQL runs in-cluster with disposable data | Avoids RDS cost and deliberately does not claim durability. |
 | API access | No public Ingress or load balancer; use controlled port-forward for validation | Avoids load-balancer cost and unnecessary public exposure. |
-| State | Terraform remote state and locking, designed separately in `platform-infrastructure` | State infrastructure must be tracked and costed before use. |
+| State | Terraform remote state and locking, designed separately in `platform-infrastructure` | State infrastructure must be tracked and costed before use. The state bucket is always on and belongs to the public site's resources (see below). |
 
 ## Time-box and lifecycle
 
@@ -116,7 +123,7 @@ An experiment is an intentional, finite event—not an environment left running.
    other billable resources are gone; record the teardown time and estimated
    cost.
 
-Every resource must include these tags where supported:
+Every `dev` lab resource must include these tags where supported:
 
 ```text
 project = formula-insights
@@ -173,10 +180,81 @@ The detailed response to thresholds and teardown procedure lives in
 - A short retrospective with the session duration, actual cost when available,
   node-failure observation, and any resource that survived teardown.
 
+## Always-on public site resources
+
+ADR-011 moves the public site to a private S3 bucket behind CloudFront,
+created with Terraform. These resources run all the time. They are allowed
+here as a fixed list; anything not on it follows the `dev` lab rules above.
+
+| Resource | Purpose |
+| --- | --- |
+| Terraform state bucket | Remote state for `platform-infrastructure`, versioned and encrypted, locked with `use_lockfile`. Created first, by its own Terraform configuration. |
+| AWS Budget and its alerts | The USD 20 budget and alerts that ADR-004 requires. They watch the whole account, the lab included, so they stay while any AWS resource exists. |
+| Site bucket | Private S3 bucket holding the published pages. Readable only by the distribution through Origin Access Control (OAC). |
+| CloudFront distribution | Serves the site at its default `*.cloudfront.net` address, subscribed to CloudFront's flat-rate Free plan. |
+| CloudFront Function | Serves `index.html` for directory paths such as `/seasons/2024/`. |
+| OIDC role | Assumed by GitHub Actions for `formula-insights-api`'s publication only, limited to the site bucket and the distribution. |
+
+### Tags
+
+Every resource on the list carries these tags where supported:
+
+```text
+project = formula-insights
+environment = public-site
+managed-by = terraform
+owner = fabricio
+```
+
+They have no `expires-at` tag, because they are not meant to expire. Here
+`public-site` is only a tag value for cost reports: the public site is not an
+Environment in the glossary's sense. The
+`environment = public-site` tag keeps them apart from the lab's
+`environment = dev` resources in Cost Explorer and in the resource
+inventory: an `environment = dev` resource without `expires-at` is still a
+mistake.
+
+### Rules
+
+- The resources are created and changed only with Terraform, under the
+  ADR-004 checklist in [`aws-cost-control.md`](../runbooks/aws-cost-control.md).
+- Adding a resource to the list, or changing one so that it costs more,
+  needs a new cost estimate and an update of this section first.
+- No EC2 instance, container, Lambda function, database, NAT gateway, load
+  balancer or public IPv4 address is part of the site. These stay forbidden
+  as always-on resources.
+- The expected cost is about USD 0.84 a month (see the runbook's estimate).
+  The budget alerts cover the site and the lab together.
+
+### Teardown
+
+The site is torn down only by a decision recorded in an issue, or by the
+runbook's response at 100% of the budget. The steps, in order:
+
+1. Record in the tracking issue that the `*.cloudfront.net` address goes
+   offline, and update the GitHub Pages page that links to it.
+2. Disable the publication schedule in `formula-insights-api`, so no job
+   writes to the bucket.
+3. Cancel the distribution's flat-rate Free plan. AWS does not delete a
+   distribution while it is subscribed to a plan, and a Free plan is
+   cancelled at once ([CloudFront flat-rate plans][cf-flat-delete]).
+4. Run the site's reviewed `terraform destroy`. It disables and then deletes
+   the distribution, and deletes the function, the OIDC role and the
+   bucket, which must be empty first.
+5. Destroy the state bucket last, from its own Terraform configuration, and
+   only when no Terraform state remains in use. Delete every object version
+   first, because the bucket is versioned. The budget and its alerts stay
+   while any AWS resource exists in the account.
+6. Check in the console and in Cost Explorer that no `environment =
+   public-site` resource is left.
+
 ## Exit criteria
 
 This design is successful when one complete session has created, verified, and
 destroyed the three-node cluster within the budget boundary, leaving documented
-evidence. It does not authorize a persistent AWS environment. Any move to
-always-on nodes, managed databases, ingress/load balancing, or production
-availability requires a new cost estimate and explicit budget decision.
+evidence. It does not authorize a persistent AWS environment beyond the public
+site resources listed above. Any move to always-on nodes, managed databases,
+ingress/load balancing, or production availability requires a new cost
+estimate and explicit budget decision.
+
+[cf-flat-delete]: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/flat-rate-pricing-plan.html
