@@ -39,7 +39,8 @@ The ceiling is a stop-and-review control, not a target to spend.
 4. Ensure Terraform applies the required project, environment, managed-by, and
    owner tags to every supported resource. `dev` lab resources also carry
    `expires-at`; public site resources carry `environment = public-site` and
-   no `expires-at`.
+   no `expires-at`. Activate `environment` as a cost allocation tag in the
+   Billing console, so Cost Explorer can filter by it.
 5. Record the AWS account, region, budget identifier, notification
    destinations, planned session duration (lab only), and expected cost in the
    implementation pull request. Do not record secrets.
@@ -75,7 +76,7 @@ visitor requests a month.
 | --- | --- | --- |
 | S3 storage | 0.027 GB × USD 0.023 | 0.0006 |
 | S3 uploads | 1,300 files × 4 × 30 = 156,000 PUT × USD 0.005 per 1,000 | 0.78 |
-| S3 reads by CloudFront | at most 156,000 GET × USD 0.0004 per 1,000 (upper bound) | 0.06 |
+| S3 reads by CloudFront | 156,000 GET × USD 0.0004 per 1,000 (an upper bound per edge location) | 0.06 |
 | Data from S3 to CloudFront | free | 0 |
 | CloudFront requests, transfer and Function | within the flat-rate Free plan's 1,000,000 requests and 100 GB, with no overage charges ([CloudFront flat-rate plans][cf-flat]) | 0 |
 | Invalidations | 120 paths (`/*` counts as one) within 1,000 free ([CloudFront docs][cf-inval]) | 0 |
@@ -83,11 +84,11 @@ visitor requests a month.
 | Terraform state bucket | a few KB and a few requests per apply | about 0 |
 | **Total** | | **about 0.84** |
 
-The estimate is below the USD 5 limit set in the Sprint 8 plan, so the first
-`terraform apply` does not need to go back to the maintainer for cost. If the
-publication lists the bucket (for example `aws s3 sync`), each run adds about
-two LIST requests, which does not change the total. The review of the sprint
-that builds the site records the first month's bill against this estimate.
+The estimate is below the USD 5 limit set in the
+[Sprint 8 plan](../sprints/sprint-8-plan.md), so the first `terraform apply`
+does not need to go back to the budget owner for cost. The review of the
+sprint that builds the site records the first month's bill against this
+estimate.
 
 ## Threshold response
 
@@ -110,9 +111,9 @@ that builds the site records the first month's bill against this estimate.
 
 - Stop nonessential workloads immediately.
 - Run the documented Terraform destroy procedure for the affected environment,
-  after confirming its exact target and state. The `dev` lab goes first. The
-  public site is torn down only if it causes the spend, following the
-  teardown steps in the lab design's always-on section.
+  after confirming its exact target and state. Stop the `dev` lab first.
+  The public site follows the teardown steps in the lab design's always-on
+  section, unless the budget owner approves further spend.
 - Preserve only resources explicitly approved as necessary for investigation.
 - Record the cause, estimated final monthly cost, and teardown result.
 - Resume billable work only after the budget owner gives explicit approval.

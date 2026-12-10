@@ -123,7 +123,7 @@ An experiment is an intentional, finite event—not an environment left running.
    other billable resources are gone; record the teardown time and estimated
    cost.
 
-Every resource must include these tags where supported:
+Every `dev` lab resource must include these tags where supported:
 
 ```text
 project = formula-insights
@@ -188,8 +188,8 @@ here as a fixed list; anything not on it follows the `dev` lab rules above.
 
 | Resource | Purpose |
 | --- | --- |
-| Terraform state bucket | Remote state for `platform-infrastructure`, versioned and encrypted, locked with `use_lockfile`. Created first, by a bootstrap configuration. |
-| AWS Budget and its alerts | The USD 20 budget and alerts that ADR-004 requires. They watch the whole account, the lab included. |
+| Terraform state bucket | Remote state for `platform-infrastructure`, versioned and encrypted, locked with `use_lockfile`. Created first, by its own Terraform configuration. |
+| AWS Budget and its alerts | The USD 20 budget and alerts that ADR-004 requires. They watch the whole account, the lab included, so they stay while any AWS resource exists. |
 | Site bucket | Private S3 bucket holding the published pages. Readable only by the distribution through Origin Access Control (OAC). |
 | CloudFront distribution | Serves the site at its default `*.cloudfront.net` address, subscribed to CloudFront's flat-rate Free plan. |
 | CloudFront Function | Serves `index.html` for directory paths such as `/seasons/2024/`. |
@@ -206,7 +206,9 @@ managed-by = terraform
 owner = fabricio
 ```
 
-They have no `expires-at` tag, because they are not meant to expire. The
+They have no `expires-at` tag, because they are not meant to expire. Here
+`public-site` is only a tag value for cost reports: the public site is not an
+Environment in the glossary's sense. The
 `environment = public-site` tag keeps them apart from the lab's
 `environment = dev` resources in Cost Explorer and in the resource
 inventory: an `environment = dev` resource without `expires-at` is still a
@@ -218,8 +220,9 @@ mistake.
   ADR-004 checklist in [`aws-cost-control.md`](../runbooks/aws-cost-control.md).
 - Adding a resource to the list, or changing one so that it costs more,
   needs a new cost estimate and an update of this section first.
-- No compute, database, NAT gateway, load balancer or public IPv4 address is
-  part of the site. These stay forbidden as always-on resources.
+- No EC2 instance, container, Lambda function, database, NAT gateway, load
+  balancer or public IPv4 address is part of the site. These stay forbidden
+  as always-on resources.
 - The expected cost is about USD 0.84 a month (see the runbook's estimate).
   The budget alerts cover the site and the lab together.
 
@@ -228,8 +231,8 @@ mistake.
 The site is torn down only by a decision recorded in an issue, or by the
 runbook's response at 100% of the budget. The steps, in order:
 
-1. Point the public address back to GitHub Pages, or record in the issue
-   that the site goes offline.
+1. Record in the tracking issue that the `*.cloudfront.net` address goes
+   offline, and update the GitHub Pages page that links to it.
 2. Disable the publication schedule in `formula-insights-api`, so no job
    writes to the bucket.
 3. Cancel the distribution's flat-rate Free plan. AWS does not delete a
@@ -238,9 +241,10 @@ runbook's response at 100% of the budget. The steps, in order:
 4. Run the site's reviewed `terraform destroy`. It disables and then deletes
    the distribution, and deletes the function, the OIDC role and the
    bucket, which must be empty first.
-5. Destroy the state bucket and the budget last, from the bootstrap
-   configuration, only when no Terraform state remains in use. The bucket is
-   versioned, so every object version is deleted.
+5. Destroy the state bucket last, from its own Terraform configuration, and
+   only when no Terraform state remains in use. Delete every object version
+   first, because the bucket is versioned. The budget and its alerts stay
+   while any AWS resource exists in the account.
 6. Check in the console and in Cost Explorer that no `environment =
    public-site` resource is left.
 
