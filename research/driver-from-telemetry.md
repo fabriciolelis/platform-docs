@@ -1,7 +1,10 @@
 # Identifying the driver from one lap of telemetry
 
 - Issue: formula-insights-api#80
-- Decision: not decided; triage pending.
+- Decision: option 1, closed as a feature of the public site (maintainer,
+  2026-12-11); formula-insights-api#80 closed as `wontfix`. ADR-012, decided
+  the same day, allows OpenF1 for Race Tracker only, so the idea could
+  return there, in a new issue.
 - Date checked: 2026-12-11
 - OpenF1 API requests sent for this study: 4, without credentials, for one
   race, one driver and one lap: the session, the lap, the car data and the
