@@ -9,4 +9,4 @@ sources and ends with a recommendation; the decision itself is recorded in
 - [Predicting race results from pre-race data](race-prediction.md): formula-insights-api#78, kept for later
 - [One repository or several](repository-layout.md): question from the maintainer, not decided
 - [Modelling lap time and tyre degradation](tyre-degradation.md): formula-insights-api#79, kept for later
-- [A live data source for race tracking](live-race-source.md): question from the maintainer, not decided
+- [A live data source for race tracking](live-race-source.md): question from the maintainer, option 1 chosen (OpenF1 replay), ADR pending

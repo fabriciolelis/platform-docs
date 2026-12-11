@@ -1,7 +1,8 @@
 # A live data source for race tracking
 
 - Issue: none (question from the maintainer, 2026-12-09)
-- Decision: not decided.
+- Decision: option 1, OpenF1 replay only (maintainer, 2026-12-11); live data
+  is not adopted. To be recorded in the second app's ADR.
 - Date checked: 2026-12-11
 - OpenF1 API requests sent for this study: 2, without credentials, for the
   2026 Abu Dhabi race (session `11436`): all `intervals` and all
