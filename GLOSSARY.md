@@ -5,8 +5,16 @@ A platform that runs Formula Insights, a service serving historical and current 
 ## Product
 
 **Workload**:
-One product the platform runs, with one owner, which may have several deployable parts. Formula Insights is the one workload of Release 1; Football Insights would be a second. Not the Kubernetes sense of a Deployment or a Job.
+One product the platform runs, with one owner, which may have several deployable parts. Formula Insights is the one workload of Release 1; Race Tracker is a planned second (ADR-012). Not the Kubernetes sense of a Deployment or a Job.
 _Avoid_: Application, service (for the whole product)
+
+**Race Tracker**:
+The planned second workload: a page that follows one Formula 1 race lap by lap, with its order, gaps, pit stops, tyres, flags and weather, fed by a replay of OpenF1's historical data (ADR-012).
+_Avoid_: Live app, second app
+
+**Replay**:
+Race Tracker playing a past race back, at real speed or faster, as if it were live. It is never live data.
+_Avoid_: Live, stream, simulation
 
 **Portfolio visitor**:
 An anonymous person who reads Formula Insights data in a web browser, without an account and without changing anything.
