@@ -20,7 +20,7 @@ platform-docs#62.
 
 | # | Item | Issue | Acceptance criteria (summary) |
 | --- | --- | --- | --- |
-| 1 | AWS account and access | platform-infrastructure#5 | A new AWS account on the paid plan; IAM Identity Center with one administrator, used through `aws sso login`; the root user has MFA and no access keys. |
+| 1 | AWS account and access | platform-infrastructure#5 | A new AWS account, on the Free plan until an upgrade before 2027-06-12 (ADR-011 amendment of 2026-12-12); one IAM user with MFA and no access keys, used through `aws login`; the root user has MFA and no access keys. |
 | 2 | Allow the always-on site resources | platform-docs#63 | The lab design and `runbooks/aws-cost-control.md` allow the bucket, distribution, function and role of ADR-011, with their tags; S3 prices in eu-north-1 are checked at the source and the monthly estimate is recorded. |
 | 3 | Terraform state and cost controls | platform-infrastructure#6 | A bootstrap configuration creates the state bucket (versioned, encrypted, `use_lockfile`) and the AWS Budget of USD 20 with e-mail alerts at 50, 80 and 100%; a test alert is received; the ADR-004 checklist is complete in the pull request. |
 | 4 | Checks for Terraform | platform-infrastructure#7 | CI runs `terraform fmt -check`, `validate`, TFLint and a configuration scan on every pull request. |
@@ -55,8 +55,10 @@ platform-docs#62.
 - **Terraform state:** an S3 bucket with native locking (`use_lockfile`), no
   DynamoDB table. A small bootstrap configuration creates it with local state,
   then moves its own state into the bucket.
-- **Who applies:** the maintainer, from the laptop, through an IAM Identity
-  Center profile. CI only checks and plans. The root user is never used for
+- **Who applies:** the maintainer, from the laptop, through an IAM user
+  signed in with `aws login` (an IAM Identity Center profile after the
+  upgrade to the paid plan; ADR-011 amendment of 2026-12-12). CI only checks
+  and plans. The root user is never used for
   work and has no access keys.
 - **Budget alerts:** e-mail to the budget owner.
 - **Layout and tags:** the state lives under `bootstrap/` and the site under
