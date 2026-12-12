@@ -113,7 +113,7 @@ study.
 
 Nothing in the platform today can serve live data. Everything below is new.
 
-## Sources
+## Candidate sources
 
 ### OpenF1
 
@@ -232,11 +232,11 @@ reads as outside these terms. The price of F1 TV Access was not checked.
 **Not live.** Jolpica is an Ergast-compatible API of results, updated after
 the event. Its maintainer wrote in 2024: "we are aiming to do a single update
 per race weekend on the Monday after the event", and "Ideally we'd like to
-update the data a few hours after each session, but no promises" ([discussion
-#95][j-d95]). In March 2025: "We aim to have the data for a round weekend by
-the following Monday. Hopefully sooner than this." ([discussion
-#163][j-d163]). A 2025 bug report shows round 2 results available on the
-Sunday evening of the race ([issue #179][j-i179]). The Sprint 3 plan records
+update the data a few hours after each session, but no promises"
+([discussion #95][j-d95]). In March 2025: "We aim to have the data for a
+round weekend by the following Monday. Hopefully sooner than this."
+([discussion #163][j-d163]). A 2025 bug report shows round 2 results
+available on the Sunday evening of the race ([issue #179][j-i179]). The Sprint 3 plan records
 "Sunday results are on Jolpica by Monday morning"
 (`sprints/sprint-3-plan.md`). The Abu Dhabi 2026 laps were there three days
 after the race (`research/tyre-degradation.md`). Nobody has measured the
