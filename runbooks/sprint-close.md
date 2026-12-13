@@ -47,6 +47,13 @@ commit SHA, with the output of the `gh attestation verify ... | jq -er`
 command in its body. The body refers to the sprint's issues and the review
 issue.
 
+`scripts/promote.sh` in `platform-gitops` opens that pull request. Pass the
+sprint's issues and the review issue with `--refs`:
+
+```bash
+scripts/promote.sh --refs "Refs fabriciolelis/formula-insights-api#<issue>, fabriciolelis/platform-docs#<review issue>."
+```
+
 After the merge, check that:
 
 - Argo CD ran the migration Job and it succeeded; note how long it took;
