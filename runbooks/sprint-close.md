@@ -127,7 +127,7 @@ Look into every failed run and write down why it failed.
 
 ## 6. Check the public site
 
-Open <https://fabriciolelis.github.io/formula-insights-api/> and check:
+Open <https://d3rccsqqedus2b.cloudfront.net/> and check:
 
 - the footer shows the "Data as of" date of step 5;
 - a page touched by the sprint shows the change, and a race added since the
