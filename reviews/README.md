@@ -10,3 +10,4 @@ Sprint reviews and lessons learned.
 - [Sprint 5 review](sprint-5-review.md)
 - [Sprint 6 review](sprint-6-review.md)
 - [Sprint 7 review](sprint-7-review.md)
+- [Sprint 8 review](sprint-8-review.md)
