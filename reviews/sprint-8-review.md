@@ -51,7 +51,7 @@ Promotion, data dump and publications of the sprint:
 | 50492119037 | Publication restoring the new dump, image e87c6ac | Success in 2 minutes 20 seconds; "Data as of 2026-12-19 13:18 UTC" on CloudFront. The home, season, driver and about pages answer 200 and a missing page 404; the GitHub Pages address shows the page that links to CloudFront. |
 | 49913508503 | First publication to CloudFront, started by hand | Success. Every page on CloudFront was byte-identical to the one on GitHub Pages, including the 77 season pages. |
 | 49916524801 | Failure drill on CloudFront | Failed as intended; the site on CloudFront was unchanged. |
-| 15 runs, 48421134590 to 50453003986 | Scheduled publications, 2026-12-09 to 2026-12-19 | 14 succeeded. 49912417210 (2026-12-16) built the site and deployed it to GitHub Pages, but could not assume the AWS role (see Corrections made). The runs started between 1 minute and 5 hours 18 minutes after their slot, and 19 of the 33 slots of the four-a-day schedule, from 2026-12-11 01:17 to 2026-12-19 01:17 UTC, had no run at all. |
+| 16 runs, 48421134590 to 50453003986 | Scheduled publications, 2026-12-09 to 2026-12-19 | 15 succeeded. 49912417210 (2026-12-16) built the site and deployed it to GitHub Pages, but could not assume the AWS role (see Corrections made). The runs started between 1 minute and 5 hours 18 minutes after their slot, and 19 of the 33 slots of the four-a-day schedule, from 2026-12-11 01:17 to 2026-12-19 01:17 UTC, had no run at all. |
 
 Row counts of the two dumps:
 

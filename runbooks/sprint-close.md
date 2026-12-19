@@ -15,7 +15,7 @@ either, and say what will run and for how long.
 | --- | --- | --- | --- |
 | 1 | Start the local cluster | No | A few minutes |
 | 2 | Promote the image | Merging the pull request is the maintainer's | Minutes |
-| 3 | Renew the historical data dump | **Yes** | About 3 hours 15 minutes |
+| 3 | Renew the historical data dump | **Yes** | As long as the previous dump |
 | 4 | Compare the row counts with the previous dump | No | A few minutes |
 | 5 | Run the publication | **Yes** | About a minute |
 | 6 | Check the public site | No | Minutes |
@@ -67,9 +67,18 @@ that commit.
 
 ## 3. Renew the historical data dump
 
-**Ask first:** it imports every season from Jolpica for about 3 hours 15
-minutes (about 1,630 requests under Jolpica's limit of 500 an hour;
-formula-insights-api#131 asks whether it can import less).
+**Ask first:** it imports every season from Jolpica, paced under Jolpica's
+limit of 500 requests an hour (formula-insights-api#131 asks whether it can
+import less). Before asking, read how long the previous dump took and give
+that time:
+
+```bash
+gh run list -R fabriciolelis/formula-insights-api --workflow data-dump.yml --status success --limit 1 \
+  --json databaseId,createdAt,updatedAt
+```
+
+A background wait in an agent session ends after two hours. For a longer dump,
+note the expected end time and ask the maintainer to say when it is past.
 
 Run the **Historical data dump** workflow on `formula-insights-api` with the
 default inputs (1950 to the current season). It reads the image from the
@@ -117,13 +126,19 @@ gh run list -R fabriciolelis/formula-insights-api --workflow publication.yml --l
 Check in the run's log that it restored the new Release and used the promoted
 image. Note the run ID and the "Data as of" date it printed.
 
-Also list the scheduled publications since the previous review, with their
-result and how late each started:
+Also report the scheduled publications since the previous review: their
+result, how late each started and which slots had no run. From a checkout of
+`formula-insights-api`, with `--since` the time the previous review was merged
+(or the time the current schedule was merged, if later) and `--until` now, both
+in UTC:
 
 ```bash
-gh run list -R fabriciolelis/formula-insights-api --workflow publication.yml --event schedule --limit 30 \
-  --json databaseId,conclusion,createdAt
+gh run list -R fabriciolelis/formula-insights-api --workflow publication.yml --event schedule --limit 100 \
+  --json databaseId,conclusion,createdAt \
+  | scripts/schedule-report.py --since <YYYY-MM-DDTHH:MMZ> --until <YYYY-MM-DDTHH:MMZ>
 ```
+
+The script prints a table of the runs and a summary line for the review.
 
 Look into every failed run and write down why it failed.
 
@@ -139,7 +154,21 @@ Open <https://d3rccsqqedus2b.cloudfront.net/> and check:
 ## 7. Write the review
 
 Write `reviews/sprint-N-review.md` in platform-docs in the format of
-`reviews/sprint-7-review.md`:
+`reviews/sprint-8-review.md`. List the sprint's issues and pull requests in
+every repository, those of the milestone and those merged in the period
+without it (replace `Sprint N` and the start date):
+
+```bash
+for repo in formula-insights-api platform-docs platform-gitops platform-infrastructure; do
+  echo "== $repo"
+  gh issue list -R "fabriciolelis/$repo" --milestone "Sprint N" --state all --limit 100 \
+    --json number,title,state --jq '.[] | "#\(.number) \(.state) \(.title)"'
+  gh pr list -R "fabriciolelis/$repo" --state merged --search "merged:>=<YYYY-MM-DD>" --limit 100 \
+    --json number,title,milestone --jq '.[] | "PR #\(.number) [\(.milestone.title // "-")] \(.title)"'
+done
+```
+
+The review has:
 
 - **Outcome:** what the sprint delivered, against its plan and spec.
 - **Evidence reviewed:** one row per exit criterion of
