@@ -15,7 +15,7 @@ either, and say what will run and for how long.
 | --- | --- | --- | --- |
 | 1 | Start the local cluster | No | A few minutes |
 | 2 | Promote the image | Merging the pull request is the maintainer's | Minutes |
-| 3 | Renew the historical data dump | **Yes** | About 65 minutes |
+| 3 | Renew the historical data dump | **Yes** | About 3 hours 15 minutes |
 | 4 | Compare the row counts with the previous dump | No | A few minutes |
 | 5 | Run the publication | **Yes** | About a minute |
 | 6 | Check the public site | No | Minutes |
@@ -67,7 +67,9 @@ that commit.
 
 ## 3. Renew the historical data dump
 
-**Ask first:** it imports every season from Jolpica for about 65 minutes.
+**Ask first:** it imports every season from Jolpica for about 3 hours 15
+minutes (about 1,630 requests under Jolpica's limit of 500 an hour;
+formula-insights-api#131 asks whether it can import less).
 
 Run the **Historical data dump** workflow on `formula-insights-api` with the
 default inputs (1950 to the current season). It reads the image from the
