@@ -12,9 +12,17 @@ _Avoid_: Application, service (for the whole product)
 The planned second workload: a page that follows one Formula 1 race lap by lap, with its order, gaps, pit stops, tyres, flags and weather, fed by a replay of OpenF1's historical data (ADR-012).
 _Avoid_: Live app, second app
 
+**Race**:
+In Race Tracker, a Grand Prix or a Sprint from 2023 on, never qualifying or practice.
+_Avoid_: Session, event, Grand Prix (for both kinds)
+
 **Replay**:
 Race Tracker playing a past race back, at real speed or faster, as if it were live. It is never live data.
 _Avoid_: Live, stream, simulation
+
+**Race time**:
+A moment in a replay, counted from the start of lap 1 to the chequered flag. Seeking moves the replay to another race time.
+_Avoid_: Session time, clock, timestamp
 
 **Portfolio visitor**:
 An anonymous person who reads Formula Insights data in a web browser, without an account and without changing anything.
