@@ -6,9 +6,9 @@ publication of the public site. It is drawn from the source of
 `formula-insights-api` at commit `d37c22d`, `platform-gitops` at commit
 `de1469c` and `platform-infrastructure` at commit `c23d073`.
 
-![Formula Insights architecture: CI publishes an immutable image to GHCR, a reviewed pull request in platform-gitops promotes it, Argo CD runs the migration hook and syncs the API and the daily importer in the k3d cluster, and four times a day a publication workflow renders the public site, assumes an AWS role through OIDC, uploads the site to a private S3 bucket and invalidates CloudFront, which serves it to visitors; GitHub Pages holds only a page that links to the site](formula-insights-architecture.svg)
+![Formula Insights architecture: CI publishes an immutable image to GHCR, a reviewed pull request in platform-gitops promotes it, Argo CD runs the migration hook and syncs the API and the daily importer in the k3d cluster, and four times a day a publication workflow renders the public site, assumes an AWS role through OIDC, uploads the site to a private S3 bucket and invalidates CloudFront, which serves it to portfolio visitors; GitHub Pages holds only a page that links to the site](formula-insights-architecture.svg)
 
-Two daily paths use the same image:
+Two scheduled paths use the same image:
 
 - **Local environment.** The API checks workflow publishes an image tagged
   with its commit SHA only after tests and scans pass. A reviewed pull request

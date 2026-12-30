@@ -64,7 +64,7 @@
         {
           "path": ".github/workflows/api-checks.yml",
           "line": 209,
-          "end_line": 253,
+          "end_line": 261,
           "label": "publish job"
         }
       ],
@@ -233,7 +233,7 @@
       "label": "Publication workflow",
       "sublabel": "four times a day · ephemeral stack",
       "tag": "GitHub Actions",
-      "explanation": "Runs at 01:17, 07:17, 13:17 and 19:17 UTC. Reads the image tag pinned in the platform-gitops local overlay, restores the newest data-* dump into a throwaway PostgreSQL, migrates, imports the current season, starts that image's API and renders the site with the renderer from the same commit. A second job, in the public-site GitHub environment that deploys only from main, assumes the AWS role through OIDC, uploads the site and invalidates CloudFront. A failure before deployment leaves the previous site online.",
+      "explanation": "Runs at 01:17, 07:17, 13:17 and 19:17 UTC. Reads the image tag pinned in the platform-gitops local overlay, restores the newest data-* dump into a throwaway PostgreSQL, migrates, imports the current season, starts that image's API and renders the site with the renderer from the same commit. A second job, in the public-site GitHub environment that deploys only from main, assumes the AWS role through OIDC, uploads the site and invalidates CloudFront. A failure before the upload leaves the previous publication online.",
       "sources": [
         {
           "path": ".github/workflows/publication.yml",
@@ -245,7 +245,7 @@
           "path": ".github/workflows/publication.yml",
           "line": 147,
           "end_line": 182,
-          "label": "deploy to CloudFront"
+          "label": "upload and invalidate"
         },
         {
           "path": "scripts/publish-site.sh",
@@ -275,7 +275,7 @@
         {
           "path": ".github/workflows/data-dump.yml",
           "line": 103,
-          "end_line": 126,
+          "end_line": 141,
           "label": "create Release"
         }
       ],
@@ -289,7 +289,7 @@
       "type": "frontend",
       "label": "Link page",
       "sublabel": "GitHub Pages · links to the site",
-      "explanation": "The old GitHub Pages address shows only a link to the site on CloudFront. The same page is served as 404.html, so an old link to any page finds the new address. Its own workflow, pages.yml, deploys it only when the page or that workflow changes.",
+      "explanation": "The old GitHub Pages address shows only a link to the site on CloudFront. The same page is served as 404.html, so an old link to any page finds the new address. Its own workflow, pages.yml, deploys it when the page or that workflow changes, or by hand.",
       "sources": [
         {
           "path": ".github/workflows/pages.yml",
@@ -340,7 +340,7 @@
       "type": "database",
       "label": "Site bucket",
       "sublabel": "S3 · private",
-      "explanation": "Holds the rendered static site. Public access is blocked; only the CloudFront distribution reads it, through Origin Access Control (platform-infrastructure environments/public-site/main.tf). The upload adds the new files before it removes the ones no longer rendered.",
+      "explanation": "Holds the rendered static site. Public access is blocked; only the CloudFront distribution serves it, through Origin Access Control (platform-infrastructure environments/public-site/main.tf). The upload adds the new files before it removes the ones no longer rendered.",
       "sources": [
         {
           "path": "scripts/upload-site.sh",
@@ -383,7 +383,7 @@
     {
       "id": "visitor",
       "type": "external",
-      "label": "Site visitor",
+      "label": "Portfolio visitor",
       "sublabel": "browser",
       "explanation": "Reads the public site over HTTPS; HTTP is redirected.",
       "icon": "person",
