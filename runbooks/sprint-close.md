@@ -15,7 +15,7 @@ either, and say what will run and for how long.
 | --- | --- | --- | --- |
 | 1 | Start the local cluster | No | A few minutes |
 | 2 | Promote the image | Merging the pull request is the maintainer's | Minutes |
-| 3 | Renew the historical data dump | **Yes** | As long as the previous dump |
+| 3 | Renew the historical data dump | **Yes** | Minutes (incremental) or about 3 h 15 min (full) |
 | 4 | Compare the row counts with the previous dump | No | A few minutes |
 | 5 | Run the publication | **Yes** | About a minute |
 | 6 | Check the public site | No | Minutes |
@@ -67,31 +67,57 @@ that commit.
 
 ## 3. Renew the historical data dump
 
-**Ask first:** it imports every season from Jolpica, paced under Jolpica's
-limit of 500 requests an hour (formula-insights-api#131 asks whether it can
-import less). Before asking, read how long the previous dump took and give
-that time:
+**Ask first**, and say which kind of dump will run and for how long:
 
-```bash
-gh run list -R fabriciolelis/formula-insights-api --workflow data-dump.yml --status success --limit 1 \
-  --json databaseId,createdAt,updatedAt
-```
+| Kind | What it imports | Time |
+| --- | --- | --- |
+| Incremental (default) | Restores the latest `data-*` Release and imports from that Release's last season to the current one | A few minutes; the import takes about 75 seconds per completed season |
+| Full (`full` input) | Every season from 1950, into an empty database | About 3 h 15 min, because the importer keeps under Jolpica's limit of 500 requests an hour |
 
-A background wait in an agent session ends after two hours. For a longer dump,
+Choose a **full** dump when one of these is true; an incremental dump never
+touches the older seasons, so it would miss the change:
+
+- **The importer changed what it stores since the last Release.** The Release
+  notes name the image that made the dump. From a checkout of
+  `formula-insights-api`, read what changed between that image and the one
+  promoted in step 2:
+
+  ```bash
+  git log --oneline <release image SHA>..<promoted image SHA> -- app/importer.py app/jolpica.py app/models.py migrations
+  ```
+
+  When the migrations changed the schema, an incremental dump stops with an
+  error that asks for a full one. Any other change is for you to judge.
+- **The last full dump is more than three months old.** Jolpica also corrects
+  old seasons. The title of each Release states its kind; those without one,
+  up to `data-2026-12-19`, are full. This prints the last full dump:
+
+  ```bash
+  gh release list -R fabriciolelis/formula-insights-api --limit 100 --json tagName,name,publishedAt \
+    --jq '[.[] | select((.tagName | startswith("data-")) and (.name | endswith("(incremental)") | not))] | max_by(.publishedAt) | "\(.tagName) \(.publishedAt)"'
+  ```
+
+If the close runs both kinds to compare them, run the **incremental one
+first**: it starts from the latest Release, so after the full dump it would
+start from that one and the comparison would prove nothing.
+
+A background wait in an agent session ends after two hours. For a full dump,
 note the expected end time and ask the maintainer to say when it is past.
 
-Run the **Historical data dump** workflow on `formula-insights-api` with the
-default inputs (1950 to the current season). It reads the image from the
-`local` overlay on platform-gitops `main`, so it runs only after step 2 is
-merged.
+Run the **Historical data dump** workflow on `formula-insights-api`, on `main`
+and without a season range (a range is a test and creates no Release). It reads
+the image from the `local` overlay on platform-gitops `main`, so it runs only
+after step 2 is merged.
 
 ```bash
-gh workflow run data-dump.yml -R fabriciolelis/formula-insights-api
+gh workflow run data-dump.yml -R fabriciolelis/formula-insights-api                # incremental
+gh workflow run data-dump.yml -R fabriciolelis/formula-insights-api -f full=true   # full
 gh run list -R fabriciolelis/formula-insights-api --workflow data-dump.yml --limit 1
 ```
 
-Note for the review: the run ID, the image it used (in the job summary), how
-long it took and the Release it created (`data-YYYY-MM-DD`).
+Note for the review: the run ID, the kind of dump, the seasons it imported and
+the image it used (in the job summary), how long it took and the Release it
+created (`data-YYYY-MM-DD`, with `-2` for a second one on the same day).
 
 ## 4. Compare the row counts with the previous dump
 
@@ -104,6 +130,9 @@ gh release download data-<previous> -R fabriciolelis/formula-insights-api --patt
 gh release download data-<new> -R fabriciolelis/formula-insights-api --pattern 'formula-insights-*.dump' --dir new
 scripts/compare-dumps.sh old/*.dump new/*.dump data-<previous> data-<new>
 ```
+
+If step 3 ran both kinds, compare the incremental Release with the full one in
+the same way.
 
 The script prints the review's row-count table. Every difference must be
 explained by data Jolpica added since the previous dump, such as a race run in
