@@ -3,10 +3,10 @@
 This diagram shows the platform as it runs today: the local k3d environment
 reconciled by Argo CD, the delivery path that feeds it, and the
 publication of the public site. It is drawn from the source of
-`formula-insights-api` at commit `e5dc419` and `platform-gitops` at commit
-`1c03391`.
+`formula-insights-api` at commit `d37c22d`, `platform-gitops` at commit
+`de1469c` and `platform-infrastructure` at commit `c23d073`.
 
-![Formula Insights architecture: CI publishes an immutable image to GHCR, a reviewed pull request in platform-gitops promotes it, Argo CD runs the migration hook and syncs the API and the daily importer in the k3d cluster, and a daily publication workflow renders the public site on GitHub Pages](formula-insights-architecture.svg)
+![Formula Insights architecture: CI publishes an immutable image to GHCR, a reviewed pull request in platform-gitops promotes it, Argo CD runs the migration hook and syncs the API and the daily importer in the k3d cluster, and four times a day a publication workflow renders the public site, assumes an AWS role through OIDC, uploads the site to a private S3 bucket and invalidates CloudFront, which serves it to visitors; GitHub Pages holds only a page that links to the site](formula-insights-architecture.svg)
 
 Two daily paths use the same image:
 
@@ -32,21 +32,22 @@ exporter, and reads the import Jobs' state from kube-state-metrics
 `platform-infrastructure` holds the Terraform for the state backend, the
 budget and the public site's bucket, distribution and publication role.
 
-The image predates the move of the public site to CloudFront (ADR-011,
-Sprint 8): it still draws GitHub Pages and no AWS resources. The text above is
-current; redrawing the image is #78.
-
 ## Editing the diagram
 
-The image is generated with [Archify](https://archify.si) from
+The image is generated with [Archify](https://archify.si)
+([source](https://github.com/tt-a1i/archify), v3.5.0) from
 [`formula-insights-architecture.archify.json`](formula-insights-architecture.archify.json).
 Edit the JSON, then render and export it again; every source reference in
-the JSON is checked against the pinned `formula-insights-api` commit:
+the JSON is checked against the pinned `formula-insights-api` commit. Archify
+checks one repository per diagram, so check what the JSON says about
+`platform-gitops` and `platform-infrastructure` by hand. The export needs
+Chrome or Chromium and does not overwrite a file, so remove the old SVG first:
 
 ```sh
 node <archify>/bin/archify.mjs finalize architecture \
   formula-insights-architecture.archify.json formula-insights-architecture.html \
   --repo-root <path-to>/formula-insights-api --quality showcase
+rm formula-insights-architecture.svg
 node <archify>/bin/export-svg.mjs \
   formula-insights-architecture.html formula-insights-architecture.svg auto
 ```

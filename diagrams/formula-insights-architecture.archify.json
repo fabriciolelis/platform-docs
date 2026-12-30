@@ -2,13 +2,13 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "Formula Insights Platform: local environment and delivery",
+    "title": "Formula Insights Platform: local environment, delivery and public site",
     "output": "formula-insights-architecture.html",
     "quality_profile": "showcase",
     "locale": "en",
     "repository": {
       "url": "https://github.com/fabriciolelis/formula-insights-api.git",
-      "revision": "e5dc4196754e1925ad503cfd4cea4f5e87109ab1",
+      "revision": "d37c22dad675125b7d1320271489c4f37fa866c1",
       "provider": "github",
       "link_mode": "web"
     }
@@ -26,20 +26,20 @@
       "sources": [
         {
           "path": "app/jolpica.py",
-          "line": 24,
-          "end_line": 31,
+          "line": 23,
+          "end_line": 30,
           "label": "request pacing"
         },
         {
           "path": "app/jolpica.py",
-          "line": 256,
-          "end_line": 279,
+          "line": 229,
+          "end_line": 255,
           "label": "paced GET + 429 retry"
         }
       ],
       "pos": [
         1014,
-        170
+        340
       ]
     },
     {
@@ -50,7 +50,7 @@
       "explanation": "The local k3d cluster disables Traefik and has no Ingress; the API is reached through kubectl port-forward (platform-gitops bootstrap/k3d-local.yaml).",
       "pos": [
         40,
-        730
+        900
       ]
     },
     {
@@ -63,14 +63,14 @@
       "sources": [
         {
           "path": ".github/workflows/api-checks.yml",
-          "line": 169,
-          "end_line": 213,
+          "line": 209,
+          "end_line": 253,
           "label": "publish job"
         }
       ],
       "pos": [
         40,
-        300
+        470
       ]
     },
     {
@@ -83,13 +83,13 @@
         {
           "path": "Dockerfile",
           "line": 10,
-          "end_line": 40,
+          "end_line": 32,
           "label": "runtime image"
         }
       ],
       "pos": [
         390,
-        306
+        476
       ]
     },
     {
@@ -101,7 +101,7 @@
       "explanation": "Desired state for the local environment. The image tag in applications/formula-insights/overlays/local/kustomization.yaml changes only through a reviewed pull request that includes `gh attestation verify` output. Secrets are SOPS-encrypted (secret.enc.yaml).",
       "pos": [
         700,
-        300
+        470
       ]
     },
     {
@@ -112,7 +112,7 @@
       "explanation": "root-local (app of apps) syncs environments/local with prune and selfHeal. Sync waves: 0 PostgreSQL, 1 formula-insights (migration hook, API, importer), 2 monitoring. KSOPS in the repo server decrypts SOPS secrets with the sops-age key.",
       "pos": [
         714,
-        470
+        640
       ]
     },
     {
@@ -124,8 +124,8 @@
       "sources": [
         {
           "path": "Dockerfile",
-          "line": 32,
-          "end_line": 34,
+          "line": 24,
+          "end_line": 26,
           "label": "migrations ship in image"
         },
         {
@@ -137,7 +137,7 @@
       ],
       "pos": [
         694,
-        600
+        770
       ]
     },
     {
@@ -149,14 +149,14 @@
       "sources": [
         {
           "path": "app/main.py",
-          "line": 25,
-          "end_line": 67,
+          "line": 26,
+          "end_line": 68,
           "label": "startup gate + probes"
         },
         {
           "path": "app/main.py",
-          "line": 70,
-          "end_line": 171,
+          "line": 71,
+          "end_line": 225,
           "label": "read endpoints"
         },
         {
@@ -168,7 +168,7 @@
       ],
       "pos": [
         360,
-        730
+        900
       ]
     },
     {
@@ -176,24 +176,24 @@
       "type": "backend",
       "label": "Importer CronJob",
       "sublabel": "daily 06:00 UTC · app.cli current",
-      "explanation": "Imports the current season idempotently. The importer never retries on its own: backoffLimit 2 is the job-level retry and the 30-minute deadline is the refresh SLO. Every run ends with one summary log line.",
+      "explanation": "Imports the current season idempotently. The importer retries only rate-limited (429) requests; backoffLimit 2 is the job-level retry for any other failure, and the 30-minute deadline is the refresh SLO. Every run ends with one summary log line.",
       "sources": [
         {
           "path": "app/cli.py",
-          "line": 117,
-          "end_line": 151,
+          "line": 113,
+          "end_line": 162,
           "label": "import run"
         },
         {
           "path": "app/importer.py",
-          "line": 49,
-          "end_line": 112,
+          "line": 56,
+          "end_line": 108,
           "label": "fetch + upsert season"
         }
       ],
       "pos": [
         980,
-        600
+        770
       ]
     },
     {
@@ -212,7 +212,7 @@
       ],
       "pos": [
         697,
-        730
+        900
       ]
     },
     {
@@ -224,33 +224,39 @@
       "explanation": "Sync wave 2. Scrapes API pods on /metrics (latency SLO), probes /ready through the API Service every 30 s via blackbox exporter (availability SLO), and reads import Job state from kube-state-metrics (ingestion signal).",
       "pos": [
         386,
-        860
+        1030
       ]
     },
     {
       "id": "publication",
       "type": "backend",
       "label": "Publication workflow",
-      "sublabel": "daily 07:17 UTC · ephemeral stack",
+      "sublabel": "four times a day · ephemeral stack",
       "tag": "GitHub Actions",
-      "explanation": "Reads the image tag pinned in the platform-gitops local overlay, restores the newest data-* dump into a throwaway PostgreSQL, migrates, imports the current season, starts that image's API and renders the site with the renderer from the same commit. A failure stops before deployment.",
+      "explanation": "Runs at 01:17, 07:17, 13:17 and 19:17 UTC. Reads the image tag pinned in the platform-gitops local overlay, restores the newest data-* dump into a throwaway PostgreSQL, migrates, imports the current season, starts that image's API and renders the site with the renderer from the same commit. A second job, in the public-site GitHub environment that deploys only from main, assumes the AWS role through OIDC, uploads the site and invalidates CloudFront. A failure before deployment leaves the previous site online.",
       "sources": [
         {
           "path": ".github/workflows/publication.yml",
           "line": 37,
-          "end_line": 93,
+          "end_line": 107,
           "label": "pinned image + dump + render"
         },
         {
+          "path": ".github/workflows/publication.yml",
+          "line": 147,
+          "end_line": 182,
+          "label": "deploy to CloudFront"
+        },
+        {
           "path": "scripts/publish-site.sh",
-          "line": 1,
-          "end_line": 19,
-          "label": "publish steps"
+          "line": 72,
+          "end_line": 101,
+          "label": "restore, migrate, import, render"
         }
       ],
       "pos": [
         368,
-        170
+        340
       ]
     },
     {
@@ -268,39 +274,122 @@
         },
         {
           "path": ".github/workflows/data-dump.yml",
-          "line": 97,
-          "end_line": 120,
+          "line": 103,
+          "end_line": 126,
           "label": "create Release"
         }
       ],
       "pos": [
         40,
-        170
+        340
       ]
     },
     {
       "id": "pages",
       "type": "frontend",
-      "label": "Public site",
-      "sublabel": "GitHub Pages · static HTML",
-      "explanation": "Rendered by `python -m web` from the API's JSON; the previous publication stays online when a run fails.",
+      "label": "Link page",
+      "sublabel": "GitHub Pages · links to the site",
+      "explanation": "The old GitHub Pages address shows only a link to the site on CloudFront. The same page is served as 404.html, so an old link to any page finds the new address. Its own workflow, pages.yml, deploys it only when the page or that workflow changes.",
+      "sources": [
+        {
+          "path": ".github/workflows/pages.yml",
+          "line": 7,
+          "end_line": 13,
+          "label": "when it deploys"
+        },
+        {
+          "path": ".github/workflows/pages.yml",
+          "line": 40,
+          "end_line": 44,
+          "label": "link page at every path"
+        },
+        {
+          "path": "pages/index.html",
+          "line": 27,
+          "end_line": 30,
+          "label": "link to the site"
+        }
+      ],
+      "pos": [
+        700,
+        240
+      ]
+    },
+    {
+      "id": "role",
+      "type": "security",
+      "label": "Publication role",
+      "sublabel": "formula-insights-publication",
+      "tag": "IAM",
+      "explanation": "Trusts GitHub's OIDC provider only for jobs of formula-insights-api in the public-site environment, so no AWS key is stored in GitHub. It may only sync the site bucket and invalidate the distribution (platform-infrastructure environments/public-site/publication-role.tf).",
       "sources": [
         {
           "path": ".github/workflows/publication.yml",
-          "line": 122,
-          "end_line": 135,
-          "label": "deploy-pages"
+          "line": 170,
+          "end_line": 176,
+          "label": "assume the role"
+        }
+      ],
+      "pos": [
+        40,
+        60
+      ]
+    },
+    {
+      "id": "bucket",
+      "type": "database",
+      "label": "Site bucket",
+      "sublabel": "S3 · private",
+      "explanation": "Holds the rendered static site. Public access is blocked; only the CloudFront distribution reads it, through Origin Access Control (platform-infrastructure environments/public-site/main.tf). The upload adds the new files before it removes the ones no longer rendered.",
+      "sources": [
+        {
+          "path": "scripts/upload-site.sh",
+          "line": 28,
+          "end_line": 30,
+          "label": "sync, then delete"
+        }
+      ],
+      "icon": "bucket",
+      "pos": [
+        394,
+        66
+      ]
+    },
+    {
+      "id": "cdn",
+      "type": "frontend",
+      "label": "Public site",
+      "sublabel": "CloudFront · static HTML",
+      "explanation": "Serves the site over HTTPS from the private bucket; a CloudFront function maps directory paths to index.html (platform-infrastructure environments/public-site/cloudfront.tf). The publication invalidates /* after each upload and waits, and browsers keep a page for 10 minutes.",
+      "sources": [
+        {
+          "path": "scripts/upload-site.sh",
+          "line": 32,
+          "end_line": 34,
+          "label": "invalidate and wait"
         },
         {
           "path": "web/__main__.py",
-          "line": 33,
-          "end_line": 48,
+          "line": 40,
+          "end_line": 63,
           "label": "site renderer"
         }
       ],
       "pos": [
-        390,
-        40
+        700,
+        66
+      ]
+    },
+    {
+      "id": "visitor",
+      "type": "external",
+      "label": "Site visitor",
+      "sublabel": "browser",
+      "explanation": "Reads the public site over HTTPS; HTTP is redirected.",
+      "icon": "person",
+      "pos": [
+        1014,
+        66
       ]
     }
   ],
@@ -337,6 +426,15 @@
         "publication",
         "dump",
         "pages"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "AWS · public site",
+      "wraps": [
+        "role",
+        "bucket",
+        "cdn"
       ]
     }
   ],
@@ -425,9 +523,37 @@
     },
     {
       "from": "publication",
-      "to": "pages",
-      "label": "deploy site",
+      "to": "role",
+      "label": "assume role via OIDC",
+      "variant": "security"
+    },
+    {
+      "from": "publication",
+      "to": "bucket",
+      "label": "upload site",
       "variant": "emphasis"
+    },
+    {
+      "from": "publication",
+      "to": "cdn",
+      "label": "invalidate /*"
+    },
+    {
+      "from": "cdn",
+      "to": "bucket",
+      "label": "read (OAC)"
+    },
+    {
+      "from": "visitor",
+      "to": "cdn",
+      "label": "HTTPS",
+      "variant": "emphasis"
+    },
+    {
+      "from": "pages",
+      "to": "cdn",
+      "label": "link",
+      "variant": "dashed"
     }
   ],
   "cards": [
@@ -453,7 +579,7 @@
       "dot": "slate",
       "title": "Not drawn",
       "items": [
-        "platform-infrastructure: Terraform for a time-boxed AWS K3s env is planned, no code yet",
+        "platform-infrastructure: Terraform for the state backend and the monthly budget; a time-boxed AWS K3s environment is planned, no code yet",
         "platform-docs: ADRs, SLOs, runbooks and sprint reviews"
       ]
     }
