@@ -10,3 +10,4 @@ Sprint plans: goal, scope, acceptance criteria, and exit criteria. Reviews are i
 - [Sprint 7 plan](sprint-7-plan.md)
 - [Sprint 8 plan](sprint-8-plan.md)
 - [Sprint 9 plan](sprint-9-plan.md)
+- [Sprint 10 plan](sprint-10-plan.md)
